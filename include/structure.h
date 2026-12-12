@@ -52,6 +52,7 @@ typedef struct {
     uint32_t    count;
     uint32_t    capacity;  // potencia de 2
     DcEntry**   buckets;
+    uint32_t    epoch;     // sube al añadir o quitar una clave (ver dc_dict_epoch)
 } DcTable;
 
 typedef bool (*DcEntryVisitor)(const char* key, KValue value, void* ud);   // false = parar
@@ -76,6 +77,7 @@ typedef struct {
     DcObjHeader obj;
     uint32_t    size;
     DcEntry*    root;
+    uint32_t    epoch;     // sube al añadir una clave (ver dc_dict_epoch)
 } DcTree;
 
 KValue   dc_tree_new(void);
@@ -102,6 +104,19 @@ KValue   dc_dict_get(KValue dict, const char* key);
 bool     dc_dict_has(KValue dict, const char* key);
 uint32_t dc_dict_count(KValue dict);
 void     dc_dict_foreach(KValue dict, DcEntryVisitor fn, void* ud);
+
+/**
+ * Celda del valor de una clave, para cachés (p. ej. la VM recuerda dónde está
+ * cada variable). El puntero vale mientras la clave siga en el diccionario:
+ * cambiar el valor de una clave existente no lo mueve, y quitarla cambia
+ * dc_dict_epoch. NULL si la clave no está o si es un SharedMap.
+ * Para escribir en la celda: retain del nuevo, release del viejo, y solo si
+ * el diccionario no está congelado (dc_is_frozen).
+ */
+KValue*  dc_dict_cell(KValue dict, const char* key);
+#define DC_DICT_CELL 1   // para saber si esta versión las tiene
+/** Cambia cada vez que se añade o se quita una clave (0 si no es tabla ni árbol). */
+uint32_t dc_dict_epoch(KValue dict);
 
 #ifdef __cplusplus
 }

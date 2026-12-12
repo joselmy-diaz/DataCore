@@ -24,6 +24,26 @@ int main(void) {
         assert(kv_eq(a, b) || (kv_is_null(a) && kv_is_null(b)));
         assert(dc_dict_has(dicts[0], key) == dc_dict_has(dicts[1], key));
     }
+    // Celdas: el puntero sigue valiendo al cambiar el valor y al crecer la
+    // tabla; la época solo cambia al añadir o quitar claves.
+    for (int d = 0; d < 2; d++) {
+        KValue* cell = dc_dict_cell(dicts[d], "k7");
+        assert(cell && kv_eq(*cell, dc_dict_get(dicts[d], "k7")));
+        uint32_t epoch = dc_dict_epoch(dicts[d]);
+        assert(dc_dict_put(dicts[d], "k7", kv_int(-1)));
+        assert(dc_dict_epoch(dicts[d]) == epoch && dc_dict_cell(dicts[d], "k7") == cell);
+        assert(kv_eq(*cell, kv_int(-1)));
+        for (int k = 0; k < 3000; k++) {   // claves nuevas: la tabla hace rehash
+            snprintf(key, sizeof key, "n%d", k);
+            assert(dc_dict_put(dicts[d], key, kv_int(k)));
+        }
+        assert(dc_dict_epoch(dicts[d]) != epoch && dc_dict_cell(dicts[d], "k7") == cell);
+        assert(!dc_dict_cell(dicts[d], "falta"));
+    }
+    uint32_t before = dc_dict_epoch(dicts[0]);
+    assert(dc_table_remove(dicts[0], "k7") && dc_dict_epoch(dicts[0]) != before);
+    assert(!dc_dict_cell(dicts[0], "k7"));
+    assert(!dc_dict_cell(kv_int(3), "x") && dc_dict_epoch(kv_int(3)) == 0);
     // Un no-diccionario se rechaza limpio
     assert(!dc_dict_put(kv_int(3), "x", kv_int(1)));
     KValue no = dc_string_new("no");

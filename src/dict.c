@@ -65,6 +65,29 @@ uint32_t dc_dict_count(KValue d) {
     }
 }
 
+KValue* dc_table_cell(KValue t, const char* key);
+KValue* dc_tree_cell(KValue t, const char* key);
+uint32_t dc_table_epoch(KValue t);
+uint32_t dc_tree_epoch(KValue t);
+
+KValue* dc_dict_cell(KValue d, const char* key) {
+    if (!kv_is_handle(d)) return NULL;
+    switch (kv_handle_type(d)) {
+        case TYPE_HASH_TABLE: return dc_table_cell(d, key);
+        case TYPE_AVL_TREE:   return dc_tree_cell(d, key);
+        default:              return NULL;   // SharedMap: sus valores no se prestan así
+    }
+}
+
+uint32_t dc_dict_epoch(KValue d) {
+    if (!kv_is_handle(d)) return 0;
+    switch (kv_handle_type(d)) {
+        case TYPE_HASH_TABLE: return dc_table_epoch(d);
+        case TYPE_AVL_TREE:   return dc_tree_epoch(d);
+        default:              return 0;
+    }
+}
+
 void dc_dict_foreach(KValue d, DcEntryVisitor fn, void* ud) {
     if (!kv_is_handle(d)) return;
     switch (kv_handle_type(d)) {

@@ -120,7 +120,7 @@ bool dc_tree_insert(KValue tv, KValue entry) {
     bool replaced = false;
     t->root = insert(t->root, e, &replaced);
     if (replaced) dc_release(entry);   // la entrada nueva sobra; size no cambia
-    else t->size++;
+    else { t->size++; t->epoch++; }
     return true;
 }
 
@@ -133,6 +133,16 @@ static DcEntry* find(DcTree* t, const char* key) {
         n = c < 0 ? n->left : n->right;
     }
     return NULL;
+}
+
+KValue* dc_tree_cell(KValue tv, const char* key) {
+    DcEntry* e = find(dc_is_tree(tv) ? arena_get(tv) : NULL, key);
+    return e ? &e->value : NULL;
+}
+
+uint32_t dc_tree_epoch(KValue tv) {
+    DcTree* t = dc_is_tree(tv) ? arena_get(tv) : NULL;
+    return t ? t->epoch : 0;
 }
 
 KValue dc_tree_get(KValue tv, const char* key) {

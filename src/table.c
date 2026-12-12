@@ -98,6 +98,7 @@ bool dc_table_insert(KValue tv, KValue entry) {
     e->next = t->buckets[i];
     t->buckets[i] = e;
     t->count++;
+    t->epoch++;
     // Rehash al 75 % (la tabla de capacidad 1 crece igual)
     if ((uint64_t)t->count * 4 > (uint64_t)t->capacity * 3 && t->capacity < (1u << 30) && t->capacity > 1)
         rehash(t, t->capacity * 2);
@@ -119,6 +120,16 @@ KValue dc_table_get(KValue tv, const char* key) {
 
 bool dc_table_has(KValue tv, const char* key) { return find(get_table(tv), key) != NULL; }
 
+KValue* dc_table_cell(KValue tv, const char* key) {
+    DcEntry* e = find(get_table(tv), key);
+    return e ? &e->value : NULL;
+}
+
+uint32_t dc_table_epoch(KValue tv) {
+    DcTable* t = get_table(tv);
+    return t ? t->epoch : 0;
+}
+
 bool dc_table_remove(KValue tv, const char* key) {
     if (!dc_is_table(tv) || !key) return false;
     if (dc_slot_flags(tv) & SLOT_FROZEN) {
@@ -133,6 +144,7 @@ bool dc_table_remove(KValue tv, const char* key) {
             *pp = e->next;
             e->next = NULL;
             t->count--;
+            t->epoch++;
             dc_release(dc__self_of(e));
             return true;
         }
