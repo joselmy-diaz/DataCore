@@ -85,12 +85,14 @@ void vm_log_internal(LogLevel level, const char* file, int line,
         return;
     }
     
-    FILE* out = g_log_config.output;
+    // Sin log_init() todavía no hay stream: usar stdout en vez de fallar.
+    FILE* out = g_log_config.output ? g_log_config.output : stdout;
     
     // Timestamp opcional
     if (g_log_config.show_timestamp) {
         time_t now = time(NULL);
-        struct tm* t = localtime(&now);
+        struct tm tm_buf;
+        struct tm* t = localtime_r(&now, &tm_buf);
         fprintf(out, "[%02d:%02d:%02d] ", t->tm_hour, t->tm_min, t->tm_sec);
     }
     

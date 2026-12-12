@@ -1,53 +1,74 @@
-#ifndef BUFFER_MANAGER_H
-#define BUFFER_MANAGER_H
+/**
+ * @file buffer.h
+ * @brief Buffers de bytes (plan fase 9).
+ *
+ * Convención (la que ya usan la VM, bytecode.c y el Server):
+ *   head = fin de lo escrito; tail = cursor de lectura.
+ *   bufferRead falla si tail + n > head.
+ */
+#ifndef DATACORE_BUFFER_H
+#define DATACORE_BUFFER_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <stdint.h>
-#include <string.h>
-#include "obj.h"
+#include "shared.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/** Mismo layout que Buffer de kcore.h. */
+typedef struct {
+    DcObjHeader obj;
+    int8_t*     buffer;
+    size_t      size;    // capacidad
+    size_t      head;    // fin de lo escrito
+    size_t      tail;    // cursor de lectura
+} DcBuffer;
+
+KValue    dc_buffer_new(size_t size);
+bool      dc_is_buffer(KValue v);
+/** Acceso directo para bucles calientes (executor). NULL si no es un buffer. */
+DcBuffer* dc_buffer_ptr(KValue v);
+bool      dc_buffer_write(KValue b, const void* data, size_t n);   // crece si hace falta
+bool      dc_buffer_read(KValue b, void* out, size_t n);           // falla si tail + n > head
+bool      dc_buffer_peek(KValue b, void* out, size_t n);
+bool      dc_buffer_clear(KValue b);
+/** Cambia la capacidad conservando los datos (recorta si es menor). */
+bool      dc_buffer_resize(KValue b, size_t new_size);
+size_t    dc_buffer_size(KValue b);        // capacidad
+size_t    dc_buffer_len(KValue b);         // bytes sin leer (head - tail)
+bool      dc_buffer_read_file(KValue b, const char* path);
+bool      dc_buffer_write_file(KValue b, const char* path);   // escribe lo no leído
+
+// Funciones sobre el puntero (las usa el puente y el código caliente)
+bool      dcb_write(DcBuffer* b, const void* data, size_t n);
+bool      dcb_read(DcBuffer* b, void* out, size_t n);
+bool      dcb_resize(DcBuffer* b, size_t new_size);
+
+// ---------------------------------------------------------------------------
+// Buffer circular (tipo aparte). Reserva un byte para distinguir lleno de
+// vacío: caben size - 1 bytes.
+// ---------------------------------------------------------------------------
 
 typedef struct {
-    ObjR obj;
-    int8_t *buffer;
-    size_t size;
-    size_t head;
-    size_t tail;
-} Buffer;
+    DcObjHeader obj;
+    int8_t*     buffer;
+    size_t      size;
+    size_t      head;    // siguiente posición de escritura
+    size_t      tail;    // siguiente posición de lectura
+} DcCBuffer;
 
-// Core buffer management functions
-bool bufferClear(Obj* buffer);
-Obj* bufferCreate(size_t size);
+KValue dc_cbuffer_new(size_t size);
+bool   dc_is_cbuffer(KValue v);
+bool   dc_cbuffer_put(KValue cb, int8_t byte, bool at_start);
+bool   dc_cbuffer_write(KValue cb, const void* data, size_t n);
+bool   dc_cbuffer_read(KValue cb, void* out, size_t n);
+bool   dc_cbuffer_peek(KValue cb, void* out, size_t n);
+bool   dc_cbuffer_empty(KValue cb);
+size_t dc_cbuffer_len(KValue cb);
+size_t dc_cbuffer_space(KValue cb);
 
-// File I/O functions
-bool readFileBuffer(Buffer* buf, const char* path);
-bool writeFileBuffer(const Buffer* buf, const char* path);
-
-// Generic read/write functions for normal buffer
-bool bufferWrite(Buffer* restrict buf, const void* restrict data, size_t dataSize);
-bool bufferRead(Buffer* restrict buf, void* restrict data, size_t dataSize);
-
-
-bool freeBuffer(Obj* buffer);
-
-// Utility functions
-size_t bufferGetSize(Buffer* buf);
-// bool bufferIsValid(Buffer* buf);
-// bool bufferFill(Buffer* buf, int8_t value);
-// bool bufferCopy(Buffer* dest, Buffer* src, size_t srcPos, size_t destPos, size_t length);
-bool BufferResize(Buffer* buf, size_t newSize);
-
-// Circular buffer functions
-bool BufferCRead(Buffer* buf, void* data, size_t dataSize);
-bool BufferCWrite (Buffer* cb, void* ptr, size_t count);
-bool BufferCEmpty(Buffer *cb);
-size_t BufferCSize(Buffer *cb);
-bool BufferCAdd(Buffer *cb, void* item, size_t length, bool atStart);
-bool BufferCPut(Buffer *cb, int8_t item, bool atStart);
-bool BufferCPeek(Buffer *cb, void* ptr, size_t count);
-size_t BufferCSpace(Buffer *cb);
-
+#ifdef __cplusplus
+}
+#endif
 
 #endif

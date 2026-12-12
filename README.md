@@ -99,18 +99,18 @@ Para inicializar un objeto, utiliza la función `newData` o `newObj` dependiendo
 ```c
 // Crear un objeto de tipo número entero
 As asValue1 = { .Num = 31 };
-Obj* data1 = newObj(TYPE_NUM, &asValue1);
+ArenaID data1 = newObj(TYPE_NUM, &asValue1);
 // Debes colocarlo en un Entry para estructura que requieren clave valor
 // como: Arbol AVL, Tabla hash
 Entry e1 = newEntry("data1", data1);
 
 // Crear un objeto de tipo número flotante
 As asValue2 = { .NumF = 12.2 };
-Obj* data2 = newObj(TYPE_NUMFL, &asValue2);
+ArenaID data2 = newObj(TYPE_NUMFL, &asValue2);
 Entry e2 = newEntry("data2", data2);
 
 // Crear un objeto de tipo cadena de texto
-Obj* data3 = newObjString("Hola mundo");
+ArenaID data3 = newObjString("Hola mundo");
 Entry e6 = newEntry("data3", data3);
 ```
 
@@ -134,7 +134,7 @@ Obj *lis = initArray(14, false);
 Puedes insertar datos en las estructuras utilizando la función `insertD`. Por ejemplo:
 
 ```c
-    Obj* data1 = newObjString("Hola mundo");
+    ArenaID data1 = newObjString("Hola mundo");
 // Insertar entradas en una tabla hash
     insertD(table, data1);
 
@@ -151,13 +151,13 @@ Para buscar datos en las estructuras, utiliza la función `searchD`. Por ejemplo
 
 ```c
 // Buscar un dato en la tabla hash
-Obj* data = searchD(table, "data1");
+ArenaID data = searchD(table, "data1");
 
 // Buscar un dato en el árbol AVL
-Obj* dataTree = searchD(tree, "data1");
+ArenaID dataTree = searchD(tree, "data1");
 
 // Buscar un dato en la lista
-Obj* dataList = searchArray(lis, "data1");
+ArenaID dataList = searchArray(lis, "data1");
 ```
 
 ### 5. Impresión de Datos
